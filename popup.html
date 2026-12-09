@@ -272,12 +272,27 @@
   }
   button.transport.on:hover:not(:disabled) { background: var(--red-dark); }
   button.transport:disabled { opacity: 0.38; cursor: default; }
+  .update {
+    display: block;
+    margin: 12px 12px 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: #3a2416;
+    color: #f6e7d4;
+    text-decoration: none;
+  }
+  .update strong { display: block; color: #fff; font-size: 13px; }
+  .update span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; color: #e7c79a; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .conn.recording .dot, .cap-top .dot { animation: none; }
   }
 </style>
 <div class="app">
+<a id="update" class="update" hidden>
+  <strong id="update-title">A new StepSnap is ready</strong>
+  <span id="update-body">Download it, unzip over the same folder, then click Reload. Your guide stays.</span>
+</a>
 <div id="home">
   <header>
     <div class="brand">
@@ -294,10 +309,11 @@
     <p id="sub" class="sub">Each click becomes a step with a screenshot.</p>
     <div class="actions">
       <button id="start" class="main" type="button">
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>
+        <svg id="start-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>
         <span id="start-label">Start recording</span>
       </button>
       <button id="resume" class="link" type="button" hidden>Continue recording</button>
+      <button id="fresh" class="link" type="button" hidden>Start new recording</button>
     </div>
     <p id="warn" class="warn" hidden>A new recording replaces this guide.</p>
   </section>
@@ -308,11 +324,7 @@
   <section class="recent">
     <h2>Recent</h2>
     <div id="list">
-      <div class="empty">
-        <img src="/icon.png" alt="">
-        <strong>No guide yet</strong>
-        <p>Start a recording to create your first guide.</p>
-      </div>
+      <p class="none">Looking for your saved guide…</p>
     </div>
   </section>
   <footer id="foot">Screenshots stay on this computer.</footer>

@@ -91,7 +91,41 @@ p.tools { margin: 0 0 28px; }
 @media (prefers-reduced-motion: reduce) {
   .inner, label.toggle input::after { transition: none; }
 }
+.doc-head, .doc-foot { color: #57534e; font-size: 14px; font-weight: 500; }
+@page {
+  /* Long bond: 8.5 by 13 inches.
+     Top and bottom stay under about 0.32in so Chrome leaves out its own
+     date, title, and address. The guide's header and footer print there instead. */
+  size: 8.5in 13in;
+  margin: 0.26in 0.5in;
+}
 @media print {
+  body {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+  h1 {
+    font-size: 16pt;
+    margin: 0 0 0.12in;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .step {
+    margin: 0 0 0.14in;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .head { margin-bottom: 0.05in; }
+  .shot {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 5.15in !important;
+    border-radius: 6px;
+  }
+  .doc-head, .doc-foot { display: none !important; }
   .tools { display: none !important; }
   .inner { transition: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

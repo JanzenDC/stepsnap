@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "extension dev",
     "start": "extension start",
-    "build": "extension build"
+    "build": "extension build",
+    "release": "node scripts/release.js"
   },
   "devDependencies": {
     "extension": "^4.4.4"

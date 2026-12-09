@@ -4,7 +4,64 @@ const $ = (id) => document.getElementById(id);
 let steps = [];
 let press = true;
 
-const save = () => chrome.storage.local.set({ steps, title: $('title').value, press });
+const save = () => chrome.storage.local.set({
+  steps,
+  title: $('title').value,
+  header: $('header').value,
+  footer: $('footer').value,
+  press,
+});
+
+function cssQuote(value) {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\n\r]/g, ' ').replace(/</g, '\\3c ');
+}
+
+function printMarginCss() {
+  const header = $('header').value.trim();
+  const footer = $('footer').value.trim();
+  const top = header
+    ? `content: "${cssQuote(header)}";`
+    : 'content: none;';
+  const bottom = footer
+    ? `content: "${cssQuote(footer)}";`
+    : 'content: "\\a0";';
+  return `@page {
+  size: 8.5in 13in;
+  margin: 0.26in 0.5in;
+  @top-center {
+    ${top}
+    font-family: system-ui, "Segoe UI", sans-serif;
+    font-size: 10pt;
+    font-weight: 500;
+    color: #333;
+    vertical-align: middle;
+  }
+  @bottom-left {
+    ${bottom}
+    font-family: system-ui, "Segoe UI", sans-serif;
+    font-size: 9pt;
+    color: #444;
+    vertical-align: middle;
+  }
+  @bottom-right {
+    content: counter(page) "/" counter(pages);
+    font-family: system-ui, "Segoe UI", sans-serif;
+    font-size: 9pt;
+    color: #444;
+    vertical-align: middle;
+  }
+}`;
+}
+
+function applyPrintMargin() {
+  let tag = document.getElementById('print-margin');
+  if (!tag) {
+    tag = document.createElement('style');
+    tag.id = 'print-margin';
+    document.head.append(tag);
+  }
+  tag.textContent = printMarginCss();
+}
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
 
 function toggle(text, checked, onchange) {
@@ -83,6 +140,8 @@ function render() {
 async function exportHtml() {
   const css = await (await fetch(chrome.runtime.getURL('shot.css'))).text();
   const title = $('title').value || 'My guide';
+  const header = $('header').value.trim();
+  const footer = $('footer').value.trim();
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const data = JSON.stringify(steps).replace(/</g, '\\u003c');
   const page = `<!doctype html>
@@ -90,9 +149,12 @@ async function exportHtml() {
 <meta name="viewport" content="width=device-width">
 <title>${esc(title)}</title>
 <style>${css}</style>
+<style>${printMarginCss()}</style>
+${header ? `<div class="doc-head">${esc(header)}</div>` : ''}
 <h1>${esc(title)}</h1>
 <p class="tools"><label class="toggle"><input type="checkbox" id="press" ${press ? 'checked' : ''}> Press picture to zoom</label></p>
 <div id="steps"></div>
+${footer ? `<div class="doc-foot">${esc(footer)}</div>` : ''}
 <script>
 ${makeShot.toString()}
 const box = document.getElementById('press');
@@ -127,12 +189,25 @@ box.onchange = () => shots.forEach((s) => s.redraw());
 
 (async () => {
   if (!globalThis.chrome?.storage) return;
-  const data = await chrome.storage.local.get(['steps', 'title', 'press']);
+  const data = await chrome.storage.local.get(['steps', 'title', 'header', 'footer', 'press']);
   steps = data.steps || [];
   press = data.press !== false;
   $('title').value = data.title || 'My guide';
+  $('header').value = data.header || '';
+  $('footer').value = data.footer || '';
   $('press').checked = press;
   $('title').oninput = save;
+  $('header').oninput = () => { save(); applyPrintMargin(); };
+  $('footer').oninput = () => { save(); applyPrintMargin(); };
+  applyPrintMargin();
+  document.title = $('title').value.trim() || 'StepSnap guide';
+  window.addEventListener('beforeprint', () => {
+    applyPrintMargin();
+    document.title = '\u00a0';
+  });
+  window.addEventListener('afterprint', () => {
+    document.title = $('title').value.trim() || 'StepSnap guide';
+  });
   $('press').onchange = () => { press = $('press').checked; save(); render(); };
   $('all').onchange = () => { steps.forEach((s) => (s.zoom = $('all').checked)); save(); render(); };
   $('html').onclick = exportHtml;

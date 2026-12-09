@@ -1,7 +1,18 @@
 const $ = (id) => document.getElementById(id);
 
 let query = '';
-let latest = { recording: false, paused: false, steps: [], title: '' };
+let latest = { recording: false, paused: false, steps: [], title: '', update: null };
+
+function paintUpdate() {
+  const update = latest.update;
+  const bar = $('update');
+  if (!update?.version || !update.download) {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  $('update-title').textContent = `StepSnap ${update.version} is ready`;
+}
 
 function el(tag, props, children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -47,6 +58,7 @@ function paint() {
   const n = steps.length;
   const title = latest.title || 'My guide';
 
+  paintUpdate();
   $('home').hidden = recording;
   $('capture').hidden = !recording;
   if (recording) {
@@ -56,13 +68,17 @@ function paint() {
 
   $('conn').className = 'conn';
   $('conn-label').textContent = 'Ready';
-  $('heading').textContent = 'What would you like to capture?';
-  $('sub').textContent = 'Each click becomes a step with a screenshot.';
+  $('heading').textContent = n ? title : 'What would you like to capture?';
+  $('sub').textContent = n
+    ? 'Still on this computer. Closing the browser does not remove it.'
+    : 'Each click becomes a step with a screenshot.';
   $('foot').textContent = n
-    ? 'Open the guide to edit, download, or print.'
+    ? 'This guide stays after you close the browser.'
     : 'Screenshots stay on this computer.';
-  $('start-label').textContent = n ? 'Start new recording' : 'Start recording';
+  $('start-label').textContent = n ? 'Open guide' : 'Start recording';
+  $('start-icon').style.display = n ? 'none' : '';
   $('resume').hidden = !n;
+  $('fresh').hidden = !n;
   $('warn').hidden = !n;
 
   const list = $('list');
@@ -87,7 +103,7 @@ function paint() {
     el('img', { src: '/icon.png', alt: '' }),
     el('span', { className: 'gtext' }, [
       el('strong', { textContent: title }),
-      el('span', { textContent: `${n} ${stepWord(n)}` }),
+      el('span', { textContent: `${n} ${stepWord(n)} · saved here` }),
     ]),
   ]);
   card.append(el('span', { className: 'open', textContent: 'Open' }));
@@ -96,13 +112,15 @@ function paint() {
 }
 
 async function show() {
-  const data = await chrome.storage.local.get(['recording', 'steps', 'title']);
+  const data = await chrome.storage.local.get(['recording', 'paused', 'steps', 'title', 'update']);
   latest = {
     recording: !!data.recording,
     paused: !!data.paused,
     steps: data.steps || [],
     title: data.title || '',
+    update: data.update || null,
   };
+  chrome.runtime.sendMessage({ type: 'check-release' }).catch(() => {});
   paint();
 }
 
@@ -110,11 +128,24 @@ async function start(fresh) {
   await chrome.runtime.sendMessage({ type: 'start', fresh });
 }
 
-$('start').onclick = () => start(true);
+function openGuide() {
+  chrome.tabs.create({ url: chrome.runtime.getURL('pages/guide.html') });
+}
+
+$('start').onclick = () => {
+  if (latest.steps?.length && !latest.recording) openGuide();
+  else start(true);
+};
+$('fresh').onclick = () => start(true);
 $('resume').onclick = () => start(false);
 $('play').onclick = () => chrome.runtime.sendMessage({ type: 'play' });
 $('pause').onclick = () => chrome.runtime.sendMessage({ type: 'pause' });
 $('stop').onclick = () => chrome.runtime.sendMessage({ type: 'stop' });
+$('update').onclick = (event) => {
+  event.preventDefault();
+  const url = latest.update?.download;
+  if (url) chrome.tabs.create({ url });
+};
 $('query').oninput = () => {
   query = $('query').value.trim().toLowerCase();
   paint();
