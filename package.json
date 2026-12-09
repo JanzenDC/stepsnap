@@ -1,0 +1,13 @@
+{
+  "name": "stepsnap",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "extension dev",
+    "start": "extension start",
+    "build": "extension build"
+  },
+  "devDependencies": {
+    "extension": "^4.4.4"
+  }
+}
